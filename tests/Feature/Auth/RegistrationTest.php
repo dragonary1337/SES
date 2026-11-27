@@ -28,7 +28,7 @@ test('new users can register', function () {
     $this->assertDatabaseHas('users', [
         'email' => 'test@example.com',
         'username' => 'john-doe',
-        'role' => 'Operator',
-        'status' => 'Pending',
+        'role' => 'User',
+        'status' => 'Active',
     ]);
 });

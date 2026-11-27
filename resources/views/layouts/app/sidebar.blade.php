@@ -10,6 +10,8 @@
                 <flux:sidebar.collapse class="lg:hidden" />
             </flux:sidebar.header>
 
+            <x-user-switcher id="sidebar" class="mx-2 max-lg:hidden" />
+
             <flux:sidebar.nav>
                 <flux:sidebar.group :heading="__('SES')" class="grid">
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
@@ -28,14 +30,16 @@
                         {{ __('Reports') }}
                     </flux:sidebar.item>
                 </flux:sidebar.group>
-                @if (auth()->user()->isAdmin())
-                    <flux:sidebar.group :heading="__('Academic setup')" class="grid">
-                        <flux:sidebar.item icon="building-library" :href="route('departments.index')" :current="request()->routeIs('departments.*')" wire:navigate>{{ __('Departments') }}</flux:sidebar.item>
-                        <flux:sidebar.item icon="rectangle-stack" :href="route('programs.index')" :current="request()->routeIs('programs.*')" wire:navigate>{{ __('Programs') }}</flux:sidebar.item>
-                        <flux:sidebar.item icon="book-open" :href="route('subjects.index')" :current="request()->routeIs('subjects.*')" wire:navigate>{{ __('Subjects') }}</flux:sidebar.item>
-                        <flux:sidebar.item icon="academic-cap" :href="route('instructors.index')" :current="request()->routeIs('instructors.*')" wire:navigate>{{ __('Instructors') }}</flux:sidebar.item>
-                        <flux:sidebar.item icon="squares-2x2" :href="route('sections.index')" :current="request()->routeIs('sections.*')" wire:navigate>{{ __('Sections') }}</flux:sidebar.item>
-                        <flux:sidebar.item icon="banknotes" :href="route('payment-methods.index')" :current="request()->routeIs('payment-methods.*')" wire:navigate>{{ __('Payment methods') }}</flux:sidebar.item>
+                <flux:sidebar.group :heading="__('Academic setup')" class="grid">
+                    <flux:sidebar.item icon="building-library" :href="route('departments.index')" :current="request()->routeIs('departments.*')" wire:navigate>{{ __('Departments') }}</flux:sidebar.item>
+                    <flux:sidebar.item icon="rectangle-stack" :href="route('programs.index')" :current="request()->routeIs('programs.*')" wire:navigate>{{ __('Programs') }}</flux:sidebar.item>
+                    <flux:sidebar.item icon="book-open" :href="route('subjects.index')" :current="request()->routeIs('subjects.*')" wire:navigate>{{ __('Subjects') }}</flux:sidebar.item>
+                    <flux:sidebar.item icon="academic-cap" :href="route('instructors.index')" :current="request()->routeIs('instructors.*')" wire:navigate>{{ __('Instructors') }}</flux:sidebar.item>
+                    <flux:sidebar.item icon="squares-2x2" :href="route('sections.index')" :current="request()->routeIs('sections.*')" wire:navigate>{{ __('Sections') }}</flux:sidebar.item>
+                    <flux:sidebar.item icon="banknotes" :href="route('payment-methods.index')" :current="request()->routeIs('payment-methods.*')" wire:navigate>{{ __('Payment methods') }}</flux:sidebar.item>
+                </flux:sidebar.group>
+                @if (auth()->user()?->isAdmin())
+                    <flux:sidebar.group :heading="__('Administration')" class="grid">
                         <flux:sidebar.item icon="user-group" :href="route('users.index')" :current="request()->routeIs('users.*')" wire:navigate>{{ __('User accounts') }}</flux:sidebar.item>
                     </flux:sidebar.group>
                 @endif
@@ -43,7 +47,6 @@
 
             <flux:spacer />
 
-            <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
         </flux:sidebar>
 
         <!-- Mobile User Menu -->
@@ -52,53 +55,8 @@
 
             <flux:spacer />
 
-            <flux:dropdown position="top" align="end">
-                <flux:profile
-                    :initials="auth()->user()->initials()"
-                    icon-trailing="chevron-down"
-                />
+            <x-user-switcher id="mobile" class="max-w-56 border-0 p-0" />
 
-                <flux:menu>
-                    <flux:menu.radio.group>
-                        <div class="p-0 text-sm font-normal">
-                            <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
-                                <flux:avatar
-                                    :name="auth()->user()->name"
-                                    :initials="auth()->user()->initials()"
-                                />
-
-                                <div class="grid flex-1 text-start text-sm leading-tight">
-                                    <flux:heading class="truncate">{{ auth()->user()->name }}</flux:heading>
-                                    <flux:text class="truncate">{{ auth()->user()->email }}</flux:text>
-                                </div>
-                            </div>
-                        </div>
-                    </flux:menu.radio.group>
-
-                    <flux:menu.separator />
-
-                    <flux:menu.radio.group>
-                        <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>
-                            {{ __('Settings') }}
-                        </flux:menu.item>
-                    </flux:menu.radio.group>
-
-                    <flux:menu.separator />
-
-                    <form method="POST" action="{{ route('logout') }}" class="w-full">
-                        @csrf
-                        <flux:menu.item
-                            as="button"
-                            type="submit"
-                            icon="arrow-right-start-on-rectangle"
-                            class="w-full cursor-pointer"
-                            data-test="logout-button"
-                        >
-                            {{ __('Log out') }}
-                        </flux:menu.item>
-                    </form>
-                </flux:menu>
-            </flux:dropdown>
         </flux:header>
 
         {{ $slot }}

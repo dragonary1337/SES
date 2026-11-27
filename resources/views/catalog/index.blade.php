@@ -3,9 +3,11 @@
         <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div>
                 <h1 class="text-2xl font-semibold">{{ $catalog['title'] }}</h1>
-                <p class="mt-1 text-sm text-neutral-500">Manage {{ strtolower($catalog['title']) }} records.</p>
+                <p class="mt-1 text-sm text-neutral-500">{{ auth()->user()?->canManageRecords() ? 'Manage' : 'View' }} {{ strtolower($catalog['title']) }} records.</p>
             </div>
-            <a class="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700" href="{{ route(request()->route('catalog').'.create') }}">Add {{ $catalog['singular'] }}</a>
+            @if (auth()->user()?->canManageRecords())
+                <a class="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700" href="{{ route(request()->route('catalog').'.create') }}">Add {{ $catalog['singular'] }}</a>
+            @endif
         </div>
 
         @if (session('success'))
@@ -45,12 +47,14 @@
                             @endforeach
                             <td class="whitespace-nowrap px-4 py-3">
                                 <a class="text-neutral-700 hover:underline" href="{{ route(request()->route('catalog').'.show', $record->getKey()) }}">View</a>
-                                <a class="ml-3 text-blue-700 hover:underline" href="{{ route(request()->route('catalog').'.edit', $record->getKey()) }}">Edit</a>
-                                <form class="ml-3 inline" method="POST" action="{{ route(request()->route('catalog').'.destroy', $record->getKey()) }}" onsubmit="return confirm('Delete this record?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button class="text-red-700 hover:underline">Delete</button>
-                                </form>
+                                @if (auth()->user()?->canManageRecords())
+                                    <a class="ml-3 text-blue-700 hover:underline" href="{{ route(request()->route('catalog').'.edit', $record->getKey()) }}">Edit</a>
+                                    <form class="ml-3 inline" method="POST" action="{{ route(request()->route('catalog').'.destroy', $record->getKey()) }}" onsubmit="return confirm('Delete this record?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="text-red-700 hover:underline">Delete</button>
+                                    </form>
+                                @endif
                             </td>
                         </tr>
                     @empty

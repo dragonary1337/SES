@@ -32,8 +32,8 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $input['password'],
             'first_name' => str($input['name'])->squish()->explode(' ')->first(),
             'last_name' => str($input['name'])->squish()->explode(' ')->skip(1)->implode(' ') ?: '-',
-            'role' => 'Operator',
-            'status' => 'Pending',
+            'role' => 'User',
+            'status' => 'Active',
         ]);
     }
 }

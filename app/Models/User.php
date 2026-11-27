@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -19,7 +21,6 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property int $id
  * @property string $name
  * @property string $email
- * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
@@ -30,7 +31,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  */
 #[Fillable(['name', 'username', 'email', 'password', 'first_name', 'last_name', 'role', 'status', 'last_login'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
+class User extends Authenticatable implements PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
@@ -43,25 +44,57 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'password' => 'string',
             'last_login' => 'datetime',
         ];
     }
 
-    public function enrollmentsProcessed(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function enrollmentsProcessed(): HasMany
     {
         return $this->hasMany(Enrollment::class, 'processed_by', 'id');
     }
 
-    public function paymentsRecorded(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function paymentsRecorded(): HasMany
     {
         return $this->hasMany(Payment::class, 'recorded_by', 'id');
     }
 
     public function isAdmin(): bool
     {
-        return $this->role === 'Admin' && $this->status === 'Active';
+        return $this->role === 'Admin' && $this->isActive();
+    }
+
+    /**
+     * Admin and Staff accounts may create, update, and delete school records.
+     */
+    public function canManageRecords(): bool
+    {
+        return in_array($this->role, ['Admin', 'Staff'], true) && $this->isActive();
+    }
+
+    public function accessLabel(): string
+    {
+        return match ($this->role) {
+            'Admin' => 'Admin · full access',
+            'Staff' => 'Staff · manage records',
+            default => 'User · view only',
+        };
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === 'Active';
+    }
+
+    /**
+     * Restrict the query to accounts that can be selected in the account switcher.
+     *
+     * @param  Builder<User>  $query
+     */
+    #[Scope]
+    protected function switchable(Builder $query): void
+    {
+        $query->where('status', 'Active');
     }
 
     /**

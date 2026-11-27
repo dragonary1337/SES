@@ -8,14 +8,16 @@ return new class extends Migration
     public function up(): void
     {
         $driver = DB::getDriverName();
-        foreach ([
-            'v_user_accounts',
-            'v_student_term_summary',
-            'v_payment_history',
-            'v_enrollment_details',
-            'v_section_availability',
-            'v_student_details',
-        ] as $view) {
+        foreach (
+            [
+                'v_user_accounts',
+                'v_student_term_summary',
+                'v_payment_history',
+                'v_enrollment_details',
+                'v_section_availability',
+                'v_student_details',
+            ] as $view
+        ) {
             DB::statement("DROP VIEW IF EXISTS {$view}");
         }
 
@@ -87,14 +89,16 @@ return new class extends Migration
 
     public function down(): void
     {
-        foreach ([
-            'v_user_accounts',
-            'v_student_term_summary',
-            'v_payment_history',
-            'v_enrollment_details',
-            'v_section_availability',
-            'v_student_details',
-        ] as $view) {
+        foreach (
+            [
+                'v_user_accounts',
+                'v_student_term_summary',
+                'v_payment_history',
+                'v_enrollment_details',
+                'v_section_availability',
+                'v_student_details',
+            ] as $view
+        ) {
             DB::statement("DROP VIEW IF EXISTS {$view}");
         }
     }

@@ -1,11 +1,13 @@
 <?php
 
-use App\Http\Middleware\EnsureActiveUser;
+use App\Http\Middleware\EnsureActingUser;
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsureCanManageRecords;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -14,10 +16,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(append: [EnsureActingUser::class]);
         $middleware->alias([
-            'active' => EnsureActiveUser::class,
             'admin' => EnsureAdmin::class,
+            'staff' => EnsureCanManageRecords::class,
         ]);
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: EnsureAdmin::class);
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: EnsureCanManageRecords::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -2,7 +2,9 @@
     <main class="mx-auto w-full max-w-3xl p-4 md:p-8">
         <div class="mb-6 flex items-center justify-between gap-4">
             <h1 class="text-2xl font-semibold">{{ $catalog['singular'] }} details</h1>
-            <a class="rounded-lg border px-4 py-2" href="{{ route(request()->route('catalog').'.edit', $record->getKey()) }}">Edit</a>
+            @if (auth()->user()?->canManageRecords())
+                <a class="rounded-lg border px-4 py-2" href="{{ route(request()->route('catalog').'.edit', $record->getKey()) }}">Edit</a>
+            @endif
         </div>
         <dl class="divide-y divide-neutral-200 rounded-xl border border-neutral-200 dark:divide-neutral-700 dark:border-neutral-700">
             @foreach ($catalog['columns'] as $column => $label)

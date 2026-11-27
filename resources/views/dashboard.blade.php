@@ -2,7 +2,11 @@
     <main class="mx-auto w-full max-w-7xl p-4 md:p-8">
         <div class="mb-6">
             <h1 class="text-2xl font-semibold">Student Enrollment System</h1>
-            <p class="mt-1 text-sm text-neutral-500">Welcome, {{ auth()->user()->first_name ?: auth()->user()->name }}.</p>
+            <p class="mt-1 text-sm text-neutral-500">
+                {{ auth()->user()?->canManageRecords()
+                    ? 'Manage records and operations for the school enrollment system.'
+                    : 'You are using a view-only account. Switch to a Staff or Admin account in the sidebar to make changes.' }}
+            </p>
         </div>
         @if (session('success'))<div class="mb-4 rounded-lg bg-green-50 p-3 text-green-800">{{ session('success') }}</div>@endif
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -12,7 +16,6 @@
                 ['Sections', $activeSectionCount],
                 ['Current enrollments', $activeEnrollmentCount],
                 ['Recorded payments', number_format((float) $paymentTotal, 2)],
-                ['Pending accounts', $pendingAccountCount],
             ] as [$label, $value])
                 <section class="rounded-xl border border-neutral-200 p-5 dark:border-neutral-700">
                     <p class="text-sm text-neutral-500">{{ $label }}</p>

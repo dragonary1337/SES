@@ -49,38 +49,24 @@ function makeSesSection(string $code, int $subjectId, int $capacity = 10, string
     ]);
 }
 
-test('active users can sign in using their username', function () {
-    $user = User::factory()->create(['username' => 'ses-operator']);
-
-    $this->post(route('login.store'), [
-        'email' => 'SES-OPERATOR',
-        'password' => 'password',
-    ])->assertRedirect(route('dashboard', absolute: false));
-
-    $this->assertAuthenticatedAs($user);
-});
-
-test('public landing page introduces SES and provides account actions', function () {
+test('public landing page introduces SES and provides dashboard access', function () {
     $this->get(route('home'))
         ->assertOk()
         ->assertSee('Student Enrollment System')
-        ->assertSee(route('login'))
-        ->assertSee(route('register'));
+        ->assertSee(route('dashboard'));
 });
 
-test('pending accounts cannot sign in and operators cannot access academic setup', function () {
-    $pending = User::factory()->create(['status' => 'Pending']);
+test('academic setup and student records are public', function () {
+    $this->get(route('departments.index'))->assertOk();
+    $this->get(route('students.index'))->assertOk();
+});
 
-    $this->post(route('login.store'), [
-        'email' => $pending->email,
-        'password' => 'password',
-    ])->assertSessionHasErrors([
-        'email' => 'Your account is awaiting administrator approval. Contact the system administrator to activate it.',
-    ]);
+test('drop and add workflow is not available in the milestone baseline', function () {
+    $admin = User::factory()->create();
 
-    $operator = User::factory()->create(['role' => 'Operator']);
-    $this->actingAs($operator)->get(route('departments.index'))->assertForbidden();
-    $this->actingAs($operator)->get(route('students.index'))->assertOk();
+    $this->actingAs($admin)
+        ->post('/enrollments/1/drop-add', ['section_id' => 2])
+        ->assertNotFound();
 });
 
 test('administrators can create students and invalid year levels are rejected', function () {
@@ -118,36 +104,23 @@ test('administrators can create students and invalid year levels are rejected', 
     ])->assertSessionHasErrors('year_level');
 });
 
-test('the last active administrator cannot be demoted', function () {
-    $admin = User::factory()->create(['role' => 'Admin', 'status' => 'Active']);
-
-    $this->actingAs($admin)->patch(route('users.update', $admin), [
-        'role' => 'Operator',
-        'status' => 'Active',
-    ])->assertSessionHasErrors('status');
-
-    $this->assertDatabaseHas('users', ['id' => $admin->id, 'role' => 'Admin', 'status' => 'Active']);
-});
-
-test('enrollment honors capacity and drop add remains transactional', function () {
-    $operator = User::factory()->create(['role' => 'Operator']);
+test('enrollment honors capacity and active enrollments can be dropped', function () {
+    $admin = User::factory()->create();
     $subject = Subject::query()->create(['subject_code' => 'BIO101', 'subject_name' => 'Biology', 'units' => 3]);
     $fullSection = makeSesSection('BIO-A', $subject->subject_id, 1);
-    $replacement = makeSesSection('BIO-B', $subject->subject_id, 2);
     $student = makeSesStudent('S-2001');
     $anotherStudent = makeSesStudent('S-2002');
     $service = app(EnrollmentService::class);
 
-    $original = $service->enroll($student->student_id, $fullSection->section_id, $operator->id);
+    $original = $service->enroll($student->student_id, $fullSection->section_id, $admin->id);
 
-    expect(fn () => $service->enroll($anotherStudent->student_id, $fullSection->section_id, $operator->id))
+    expect(fn () => $service->enroll($anotherStudent->student_id, $fullSection->section_id, $admin->id))
         ->toThrow(ValidationException::class);
 
-    $added = $service->dropAndAdd($original->enrollment_id, $replacement->section_id, $operator->id);
+    $dropped = $service->drop($original->enrollment_id, $admin->id);
 
-    expect($added->section_id)->toBe($replacement->section_id);
+    expect($dropped->status)->toBe('Dropped');
     $this->assertDatabaseHas('enrollments', ['enrollment_id' => $original->enrollment_id, 'status' => 'Dropped']);
-    $this->assertDatabaseHas('enrollments', ['enrollment_id' => $added->enrollment_id, 'status' => 'Enrolled']);
 });
 
 test('section capacity cannot be reduced below current enrollment', function () {
@@ -171,11 +144,11 @@ test('section capacity cannot be reduced below current enrollment', function () 
 });
 
 test('payments require an active enrollment in the same term and an available method', function () {
-    $operator = User::factory()->create(['role' => 'Operator']);
+    $admin = User::factory()->create();
     $student = makeSesStudent('S-3001');
     $subject = Subject::query()->create(['subject_code' => 'ENG101', 'subject_name' => 'English', 'units' => 3]);
     $section = makeSesSection('ENG-A', $subject->subject_id);
-    app(EnrollmentService::class)->enroll($student->student_id, $section->section_id, $operator->id);
+    app(EnrollmentService::class)->enroll($student->student_id, $section->section_id, $admin->id);
     $method = PaymentMethod::query()->create(['method_name' => 'Cash', 'method_available' => true]);
     $service = app(PaymentService::class);
 
@@ -183,9 +156,9 @@ test('payments require an active enrollment in the same term and an available me
         'student_id' => $student->student_id,
         'school_year' => '2025-2026',
         'semester' => '1st',
-        'amount' => 1250,
+        'amount' => '1250.00',
         'payment_method_id' => $method->payment_method_id,
-    ], $operator->id);
+    ], $admin->id);
 
     expect((float) $payment->amount)->toBe(1250.0);
 
@@ -194,9 +167,9 @@ test('payments require an active enrollment in the same term and an available me
         'student_id' => $student->student_id,
         'school_year' => '2025-2026',
         'semester' => '1st',
-        'amount' => 500,
+        'amount' => '500.00',
         'payment_method_id' => $method->payment_method_id,
-    ], $operator->id))->toThrow(ValidationException::class);
+    ], $admin->id))->toThrow(ValidationException::class);
 });
 
 test('reports display database-backed student rows and support csv export', function () {

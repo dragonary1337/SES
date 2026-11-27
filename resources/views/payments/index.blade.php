@@ -2,7 +2,9 @@
     <main class="mx-auto w-full max-w-7xl p-4 md:p-8">
         <div class="mb-6 flex items-center justify-between gap-4">
             <div><h1 class="text-2xl font-semibold">Payments</h1><p class="mt-1 text-sm text-neutral-500">Recorded payments are immutable audit records.</p></div>
-            <a class="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white" href="{{ route('payments.create') }}">Record payment</a>
+            @if (auth()->user()?->canManageRecords())
+                <a class="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white" href="{{ route('payments.create') }}">Record payment</a>
+            @endif
         </div>
         @if (session('success'))<div class="mb-4 rounded-lg bg-green-50 p-3 text-green-800">{{ session('success') }}</div>@endif
         <form class="mb-4 flex flex-wrap gap-2" method="GET">

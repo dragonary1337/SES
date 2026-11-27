@@ -17,11 +17,15 @@
                 <flux:navbar.item icon="clipboard-document-list" :href="route('enrollments.index')" :current="request()->routeIs('enrollments.*')" wire:navigate>{{ __('Enrollments') }}</flux:navbar.item>
                 <flux:navbar.item icon="credit-card" :href="route('payments.index')" :current="request()->routeIs('payments.*')" wire:navigate>{{ __('Payments') }}</flux:navbar.item>
                 <flux:navbar.item icon="chart-bar" :href="route('reports.index')" :current="request()->routeIs('reports.*')" wire:navigate>{{ __('Reports') }}</flux:navbar.item>
+                @if (auth()->user()?->isAdmin())
+                    <flux:navbar.item icon="user-group" :href="route('users.index')" :current="request()->routeIs('users.*')" wire:navigate>{{ __('User accounts') }}</flux:navbar.item>
+                @endif
             </flux:navbar>
 
             <flux:spacer />
 
-            <x-desktop-user-menu />
+            <x-user-switcher id="header" class="max-w-56 border-0 p-0" />
+
         </flux:header>
 
         <!-- Mobile Menu -->
@@ -40,7 +44,7 @@
                     <flux:sidebar.item icon="clipboard-document-list" :href="route('enrollments.index')" :current="request()->routeIs('enrollments.*')" wire:navigate>{{ __('Enrollments') }}</flux:sidebar.item>
                     <flux:sidebar.item icon="credit-card" :href="route('payments.index')" :current="request()->routeIs('payments.*')" wire:navigate>{{ __('Payments') }}</flux:sidebar.item>
                     <flux:sidebar.item icon="chart-bar" :href="route('reports.index')" :current="request()->routeIs('reports.*')" wire:navigate>{{ __('Reports') }}</flux:sidebar.item>
-                    @if (auth()->user()->isAdmin())
+                    @if (auth()->user()?->isAdmin())
                         <flux:sidebar.item icon="user-group" :href="route('users.index')" :current="request()->routeIs('users.*')" wire:navigate>{{ __('User accounts') }}</flux:sidebar.item>
                     @endif
                 </flux:sidebar.group>
