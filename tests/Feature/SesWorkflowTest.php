@@ -117,6 +117,11 @@ test('enrollment honors capacity and active enrollments can be dropped', functio
     expect(fn () => $service->enroll($anotherStudent->student_id, $fullSection->section_id, $admin->id))
         ->toThrow(ValidationException::class);
 
+    $this->assertDatabaseMissing('enrollments', [
+        'student_id' => $anotherStudent->student_id,
+        'section_id' => $fullSection->section_id,
+    ]);
+
     $dropped = $service->drop($original->enrollment_id, $admin->id);
 
     expect($dropped->status)->toBe('Dropped');
@@ -170,6 +175,8 @@ test('payments require an active enrollment in the same term and an available me
         'amount' => '500.00',
         'payment_method_id' => $method->payment_method_id,
     ], $admin->id))->toThrow(ValidationException::class);
+
+    $this->assertDatabaseCount('payments', 1);
 });
 
 test('reports display database-backed student rows and support csv export', function () {

@@ -193,15 +193,21 @@ class AcademicCatalogController extends Controller
         $data = $this->validated($request, $catalog, $record);
 
         if ($request->route('catalog') === 'sections') {
-            $enrolledCount = $record->enrollments()->where('status', 'Enrolled')->count();
-            if ((int) $data['max_capacity'] < $enrolledCount) {
-                throw ValidationException::withMessages([
-                    'max_capacity' => 'Capacity cannot be lower than the current enrolled student count.',
-                ]);
-            }
-        }
+            DB::transaction(function () use ($record, $data): void {
+                $section = Section::query()->lockForUpdate()->findOrFail($record->getKey());
+                $enrolledCount = $section->enrollments()->where('status', 'Enrolled')->count();
 
-        $record->update($data);
+                if ((int) $data['max_capacity'] < $enrolledCount) {
+                    throw ValidationException::withMessages([
+                        'max_capacity' => 'Capacity cannot be lower than the current enrolled student count.',
+                    ]);
+                }
+
+                $section->update($data);
+            }, attempts: 3);
+        } else {
+            $record->update($data);
+        }
 
         return redirect()->route($request->route('catalog').'.index')
             ->with('success', $catalog['singular'].' updated successfully.');
